@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoolDrink Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f14;
+    --surface: #18181f;
+    --card: #1f1f28;
+    --border: #2a2a35;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #f0f0f0;
+    --muted: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .brand h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .brand p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: white;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+  }
+
+  .stat-card.revenue::before { background: var(--success); }
+  .stat-card.transactions::before { background: var(--accent); }
+  .stat-card.items::before { background: var(--warning); }
+  .stat-card.temperature::before { background: #06b6d4; }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-change {
+    font-size: 13px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-change.positive { color: var(--success); }
+  .stat-change.negative { color: var(--danger); }
+
+  /* Main Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Charts */
+  .chart-container {
+    position: relative;
+    height: 300px;
+  }
+
+  /* Inventory Table */
+  .inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .inventory-table th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .inventory-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .product-name {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stock-badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stock-ok { background: rgba(16,185,129,0.2); color: var(--success); }
+  .stock-low { background: rgba(245,158,11,0.2); color: var(--warning); }
+  .stock-out { background: rgba(239,68,68,0.2); color: var(--danger); }
+
+  .slot-badge {
+    background: var(--card);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+  }
+
+  /* Alerts */
+  .alerts-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-left: 3px solid;
+  }
+
+  .alert-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .alert-content {
+    flex: 1;
+  }
+
+  .alert-title {
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .alert-time {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .alert.warning {
+    background: rgba(245,158,11,0.1);
+    border-color: var(--warning);
+  }
+
+  .alert.danger {
+    background: rgba(239,68,68,0.1);
+    border-color: var(--danger);
+  }
+
+  .alert.info {
+    background: rgba(59,130,246,0.1);
+    border-color: var(--accent);
+  }
+
+  /* Transactions */
+  .transaction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .transaction-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: var(--card);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .transaction-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .transaction-product {
+    font-weight: 600;
+  }
+
+  .transaction-meta {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .transaction-amount {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--success);
+  }
+
+  .payment-badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+
+  .payment-upi { background: rgba(108,60,228,0.2); color: #8b5cf6; }
+  .payment-cash { background: rgba(16,185,129,0.2); color: var(--success); }
+  .payment-card { background: rgba(59,130,246,0.2); color: var(--accent); }
+
+  /* Status Indicator */
+  .status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .status-online {
+    background: rgba(16,185,129,0.2);
+    color: var(--success);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--surface);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal.active {
+    display: flex;
+  }
+
+  .modal-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 500px;
+    width: 90%;
+  }
+
+  .modal-header {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <h1>🧊 CoolDrink Admin Dashboard</h1>
+      <p>Real-time vending machine monitoring & management</p>
+    </div>
+    <div class="header-actions">
+      <div class="status-indicator status-online">
+        <span class="status-dot"></span>
+        Machine Online
+      </div>
+      <button class="btn" onclick="refreshData()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card revenue">
+      <div class="stat-label">Today's Revenue</div>
+      <div class="stat-value" id="statRevenue">₹0</div>
+      <div class="stat-change positive" id="revenueChange">
+        ↗ +0% from yesterday
+      </div>
+    </div>
+
+    <div class="stat-card transactions">
+      <div class="stat-label">Transactions</div>
+      <div class="stat-value" id="statTransactions">0</div>
+      <div class="stat-change positive" id="transactionChange">
+        ↗ +0 today
+      </div>
+    </div>
+
+    <div class="stat-card items">
+      <div class="stat-label">Items Sold</div>
+      <div class="stat-value" id="statItems">0</div>
+      <div class="stat-change" id="itemsChange">
+        0 items remaining
+      </div>
+    </div>
+
+    <div class="stat-card temperature">
+      <div class="stat-label">Temperature</div>
+      <div class="stat-value" id="statTemp">--°C</div>
+      <div class="stat-change" style="color: #06b6d4;">
+        ❄️ Optimal range
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    
+    <!-- Sales Chart -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Sales Analytics</div>
+          <div class="card-subtitle">Revenue & transactions over last 7 days</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="salesChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔔 Alerts & Notifications</div>
+      </div>
+      <div class="alerts-container" id="alertsContainer">
+        <div class="alert info">
+          <span class="alert-icon">ℹ️</span>
+          <div class="alert-content">
+            <div class="alert-title">System Online</div>
+            <div>All systems operational</div>
+            <div class="alert-time">Just now</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Inventory & Transactions -->
+  <div class="main-grid">
+    
+    <!-- Inventory -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📦 Inventory Management</div>
+        <button class="btn btn-primary" onclick="showRestockModal()">+ Restock</button>
+      </div>
+      <table class="inventory-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Slot</th>
+            <th>Stock</th>
+            <th>Price</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">💳 Recent Transactions</div>
+      </div>
+      <div class="transaction-list" id="transactionList"></div>
+    </div>
+
+  </div>
+
+  <!-- Payment Methods Chart -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Payment Methods Breakdown</div>
+        <div class="card-subtitle">Distribution of payment types</div>
+      </div>
+    </div>
+    <div class="chart-container" style="height: 250px;">
+      <canvas id="paymentChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Restock Modal -->
+<div class="modal" id="restockModal">
+  <div class="modal-content">
+    <div class="modal-header">Restock Product</div>
+    <div class="form-group">
+      <label class="form-label">Select Product</label>
+      <select class="form-input" id="restockProduct"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Add Stock Quantity</label>
+      <input type="number" class="form-input" id="restockQty" min="1" value="10">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeRestockModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="performRestock()">Confirm Restock</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:3000/api';
+let salesChart, paymentChart;
+let ws;
+
+// Initialize
+async function init() {
+  await loadStats();
+  await loadInventory();
+  await loadTransactions();
+  initCharts();
+  connectWebSocket();
+  
+  // Auto-refresh every 30 seconds
+  setInterval(refreshData, 30000);
+}
+
+// Load Statistics
+async function loadStats() {
+  try {
+    const [statsRes, statusRes] = await Promise.all([
+      fetch(`${API_BASE}/transactions/stats`),
+      fetch(`${API_BASE}/machine/status`)
+    ]);
+    
+    const stats = await statsRes.json();
+    const status = await statusRes.json();
+    
+    document.getElementById('statRevenue').textContent = `₹${stats.stats.today.revenue}`;
+    document.getElementById('statTransactions').textContent = stats.stats.today.transactions;
+    document.getElementById('statItems').textContent = stats.stats.today.items;
+    document.getElementById('statTemp').textContent = `${status.status.temperature.toFixed(1)}°C`;
+    
+    // Update alerts
+    updateAlerts(status.status);
+  } catch (error) {
+    console.error('Error loading stats:', error);
+  }
+}
+
+// Load Inventory
+async function loadInventory() {
+  try {
+    const res = await fetch(`${API_BASE}/products`);
+    const data = await res.json();
+    
+    const tbody = document.getElementById('inventoryTable');
+    tbody.innerHTML = data.products.map(p => {
+      const stockClass = p.stock === 0 ? 'stock-out' : p.stock <= 5 ? 'stock-low' : 'stock-ok';
+      const stockLabel = p.stock === 0 ? 'OUT' : p.stock <= 5 ? 'LOW' : 'OK';
+      
+      return `
+        <tr>
+          <td>
+            <div class="product-name">
+              <span>${p.emoji}</span>
+              <span>${p.name}</span>
+            </div>
+          </td>
+          <td style="color: var(--muted); text-transform: capitalize;">${p.category}</td>
+          <td><span class="slot-badge">${p.slot}</span></td>
+          <td>
+            <span class="stock-badge ${stockClass}">${p.stock} ${stockLabel}</span>
+          </td>
+          <td style="font-family: 'Space Mono', monospace; font-weight: 600;">₹${p.price}</td>
+          <td>
+            <button class="btn" style="padding: 4px 12px; font-size: 12px;" onclick="quickRestock(${p.id})">
+              + Add
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    // Populate restock modal
+    const select = document.getElementById('restockProduct');
+    select.innerHTML = data.products.map(p => 
+      `<option value="${p.id}">${p.emoji} ${p.name} (Current: ${p.stock})</option>`
+    ).join('');
+    
+  } catch (error) {
+    console.error('Error loading inventory:', error);
+  }
+}
+
+// Load Transactions
+async function loadTransactions() {
+  try {
+    const res = await fetch(`${API_BASE}/transactions?limit=10`);
+    const data = await res.json();
+    
+    const list = document.getElementById('transactionList');
+    
+    if (data.transactions.length === 0) {
+      list.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">No transactions yet</div>';
+      return;
+    }
+    
+    list.innerHTML = data.transactions.map(t => {
+      const paymentClass = `payment-${t.paymentMethod}`;
+      const time = new Date(t.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      
+      return `
+        <div class="transaction-item">
+          <div class="transaction-details">
+            <div class="transaction-product">${t.productName} × ${t.quantity}</div>
+            <div class="transaction-meta">
+              ${time}
+              <span class="payment-badge ${paymentClass}">${t.paymentMethod.toUpperCase()}</span>
+            </div>
+          </div>
+          <div class="transaction-amount">₹${t.totalAmount}</div>
+        </div>
+      `;
+    }).join('');
+    
+  } catch (error) {
+    console.error('Error loading transactions:', error);
+  }
+}
+
+// Initialize Charts
+function initCharts() {
+  // Sales Chart
+  const salesCtx = document.getElementById('salesChart').getContext('2d');
+  salesChart = new Chart(salesCtx, {
+    type: 'line',
+    data: {
+      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      datasets: [{
+        label: 'Revenue (₹)',
+        data: [450, 520, 380, 650, 720, 890, 450],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: '#2a2a35' },
+          ticks: { color: '#94a3b8' }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: '#94a3b8' }
+        }
+      }
+    }
+  });
+
+  // Payment Chart
+  const paymentCtx = document.getElementById('paymentChart').getContext('2d');
+  paymentChart = new Chart(paymentCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['UPI', 'Cash', 'Card'],
+      datasets: [{
+        data: [65, 25, 10],
+        backgroundColor: ['#8b5cf6', '#10b981', '#3b82f6'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#f0f0f0', padding: 15 }
+        }
+      }
+    }
+  });
+}
+
+// WebSocket Connection
+function connectWebSocket() {
+  ws = new WebSocket('ws://localhost:3000');
+  
+  ws.onopen = () => {
+    console.log('WebSocket connected');
+    addAlert('info', 'Connected', 'Real-time monitoring active');
+  };
+  
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    
+    switch(data.type) {
+      case 'transaction_completed':
+        addAlert('info', 'New Sale', `${data.transaction.productName} sold for ₹${data.transaction.totalAmount}`);
+        refreshData();
+        break;
+      case 'low_stock_alert':
+        data.items.forEach(item => {
+          addAlert('warning', 'Low Stock Alert', `${item.name} has only ${item.stock} units left`);
+        });
+        break;
+      case 'temperature_alert':
+        addAlert('danger', 'Temperature Alert', `Temperature out of range: ${data.temperature.toFixed(1)}°C`);
+        break;
+      case 'temperature_update':
+        document.getElementById('statTemp').textContent = `${data.temperature.toFixed(1)}°C`;
+        break;
+    }
+  };
+  
+  ws.onerror = () => {
+    addAlert('danger', 'Connection Error', 'Failed to connect to vending machine');
+  };
+}
+
+// Update Alerts
+function updateAlerts(status) {
+  if (status.lowStockItems.length > 0) {
+    status.lowStockItems.forEach(item => {
+      addAlert('warning', 'Low Stock', `${item.name}: ${item.stock} units remaining`);
+    });
+  }
+}
+
+// Add Alert
+function addAlert(type, title, message) {
+  const container = document.getElementById('alertsContainer');
+  const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  
+  const icon = type === 'danger' ? '⚠️' : type === 'warning' ? '⚡' : 'ℹ️';
+  
+  const alert = document.createElement('div');
+  alert.className = `alert ${type}`;
+  alert.innerHTML = `
+    <span class="alert-icon">${icon}</span>
+    <div class="alert-content">
+      <div class="alert-title">${title}</div>
+      <div>${message}</div>
+      <div class="alert-time">${time}</div>
+    </div>
+  `;
+  
+  container.insertBefore(alert, container.firstChild);
+  
+  // Keep only last 10 alerts
+  while (container.children.length > 10) {
+    container.removeChild(container.lastChild);
+  }
+}
+
+// Restock Functions
+function showRestockModal() {
+  document.getElementById('restockModal').classList.add('active');
+}
+
+function closeRestockModal() {
+  document.getElementById('restockModal').classList.remove('active');
+}
+
+async function quickRestock(productId) {
+  await updateStock(productId, 10);
+}
+
+async function performRestock() {
+  const productId = parseInt(document.getElementById('restockProduct').value);
+  const qty = parseInt(document.getElementById('restockQty').value);
+  
+  await updateStock(productId, qty);
+  closeRestockModal();
+}
+
+async function updateStock(productId, addQty) {
+  try {
+    const productsRes = await fetch(`${API_BASE}/products`);
+    const productsData = await productsRes.json();
+    const product = productsData.products.find(p => p.id === productId);
+    
+    const newStock = product.stock + addQty;
+    
+    const res = await fetch(`${API_BASE}/products/${productId}/stock`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stock: newStock })
+    });
+    
+    if (res.ok) {
+      addAlert('info', 'Stock Updated', `Added ${addQty} units to ${product.name}`);
+      await loadInventory();
+    }
+  } catch (error) {
+    console.error('Error updating stock:', error);
+    addAlert('danger', 'Update Failed', 'Could not update stock');
+  }
+}
+
+// Refresh Data
+async function refreshData() {
+  await loadStats();
+  await loadInventory();
+  await loadTransactions();
+}
+
+// Initialize on load
+init();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoolDrink Vending Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #ff5722;
+    --accent2: #00e5ff;
+    --accent3: #76ff03;
+    --gold: #ffd600;
+    --text: #f0f0f0;
+    --muted: #7070a0;
+    --upi: #6c3ce4;
+    --cash: #1b8f4c;
+    --card-pay: #1565c0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Baloo 2', cursive;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding: 16px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-name {
+    font-size: 28px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+
+  .brand-hindi {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .temp-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .temp-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .time {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Category tabs */
+  .categories {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .categories::-webkit-scrollbar { display: none; }
+
+  .cat-btn {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Baloo 2', cursive;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  .cat-btn.active, .cat-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    transform: translateY(-1px);
+  }
+
+  /* Products grid */
+  .products {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .product-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 12px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .product-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(255,87,34,0.2);
+  }
+
+  .product-card.selected {
+    border-color: var(--accent2);
+    background: rgba(0,229,255,0.08);
+    box-shadow: 0 0 20px rgba(0,229,255,0.15);
+  }
+
+  .product-card.out-of-stock {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+
+  .out-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: #b71c1c;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .hot-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--gold);
+    color: #000;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .drink-emoji {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 8px;
+    transition: transform 0.2s;
+  }
+
+  .product-card:hover .drink-emoji {
+    transform: scale(1.15) rotate(-5deg);
+  }
+
+  .drink-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+    line-height: 1.2;
+  }
+
+  .drink-size {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .drink-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .drink-price span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Selected item panel */
+  .selected-panel {
+    background: var(--surface);
+    border: 1px solid var(--accent2);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  .selected-panel.visible { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .selected-panel-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .selected-emoji { font-size: 56px; }
+
+  .selected-info { flex: 1; }
+
+  .selected-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .selected-detail {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .qty-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--accent2);
+    background: transparent;
+    color: var(--accent2);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    line-height: 1;
+    padding-bottom: 2px;
+  }
+
+  .qty-btn:hover { background: var(--accent2); color: #000; }
+
+  .qty-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .selected-price-big {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent3);
+    text-align: right;
+  }
+
+  /* Payment section */
+  .payment-section {
+    display: none;
+  }
+
+  .payment-section.visible { display: block; }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .payment-methods {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .pay-btn {
+    padding: 16px 12px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: 'Baloo 2', cursive;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pay-btn .pay-icon { font-size: 28px; }
+
+  .pay-btn.upi:hover, .pay-btn.upi.active {
+    border-color: var(--upi);
+    background: rgba(108,60,228,0.15);
+    box-shadow: 0 0 16px rgba(108,60,228,0.3);
+  }
+
+  .pay-btn.cash:hover, .pay-btn.cash.active {
+    border-color: var(--cash);
+    background: rgba(27,143,76,0.15);
+    box-shadow: 0 0 16px rgba(27,143,76,0.3);
+  }
+
+  .pay-btn.card:hover, .pay-btn.card.active {
+    border-color: var(--card-pay);
+    background: rgba(21,101,192,0.15);
+    box-shadow: 0 0 16px rgba(21,101,192,0.3);
+  }
+
+  /* UPI QR */
+  .upi-panel {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    display: none;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+
+  .upi-panel.visible { display: block; }
+
+  .qr-placeholder {
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 12px;
+    background: #f5f5f5;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #555;
+  }
+
+  .qr-placeholder .qr-icon { font-size: 48px; }
+  .qr-placeholder .qr-text { font-size: 13px; font-weight: 600; color: #333; }
+  .qr-placeholder .qr-sub { font-size: 11px; color: #888; }
+
+  .upi-amount {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: #6c3ce4;
+    margin-bottom: 8px;
+  }
+
+  .upi-logos {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #555;
+    font-weight: 600;
+  }
+
+  .upi-app {
+    background: #eee;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  /* Cash panel */
+  .cash-panel {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--cash);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .cash-panel.visible { display: block; }
+
+  .cash-insert {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+
+  .cash-instruction {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent3);
+    margin-bottom: 6px;
+  }
+
+  .cash-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Noto Sans Devanagari', sans-serif;
+  }
+
+  .cash-inserted {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  .cash-inserted span {
+    color: var(--accent3);
+    font-weight: 700;
+  }
+
+  /* Confirm button */
+  .confirm-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent), #ff8f00);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-family: 'Baloo 2', cursive;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: all 0.2s;
+    display: none;
+    letter-spacing: 0.5px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .confirm-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+  }
+
+  .confirm-btn.visible { display: block; }
+
+  .confirm-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,87,34,0.4);
+  }
+
+  .confirm-btn:active { transform: translateY(0); }
+
+  /* Success screen */
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 48px 24px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .success-screen.visible { display: block; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .success-icon {
+    font-size: 80px;
+    margin-bottom: 16px;
+    display: block;
+    animation: bounce 1s ease infinite alternate;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-10px); }
+  }
+
+  .success-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent3);
+    margin-bottom: 8px;
+  }
+
+  .success-hindi {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .success-detail {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .dispensing-bar {
+    width: 200px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    margin: 20px auto;
+    overflow: hidden;
+  }
+
+  .dispensing-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2));
+    border-radius: 3px;
+    width: 0%;
+    transition: width 3s ease;
+  }
+
+  .new-order-btn {
+    margin-top: 24px;
+    padding: 14px 36px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 50px;
+    color: var(--text);
+    font-family: 'Baloo 2', cursive;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .new-order-btn:hover {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 8px;
+  }
+
+  .footer a { color: var(--accent2); text-decoration: none; }
+
+  /* Scroll hint */
+  .products-wrapper { position: relative; }
+
+  /* Mobile responsive */
+  @media (max-width: 600px) {
+    .products { grid-template-columns: repeat(2, 1fr); }
+    .payment-methods { grid-template-columns: repeat(3, 1fr); }
+    .brand-name { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-name">🧊 CoolDrink</div>
+      <div class="brand-hindi">ठंडे पेय का आनंद लें • Refreshing Since 2024</div>
+    </div>
+    <div class="header-right">
+      <div class="temp-badge">
+        <div class="temp-dot"></div>
+        4°C – 6°C
+      </div>
+      <div class="time" id="clock">--:-- --</div>
+    </div>
+  </div>
+
+  <!-- Main content (shown/hidden) -->
+  <div id="mainContent">
+
+    <!-- Category tabs -->
+    <div class="categories">
+      <button class="cat-btn active" onclick="filterCategory('all', this)">🥤 All Drinks</button>
+      <button class="cat-btn" onclick="filterCategory('cola', this)">🫧 Colas</button>
+      <button class="cat-btn" onclick="filterCategory('juice', this)">🥭 Juices</button>
+      <button class="cat-btn" onclick="filterCategory('energy', this)">⚡ Energy</button>
+      <button class="cat-btn" onclick="filterCategory('water', this)">💧 Water</button>
+    </div>
+
+    <!-- Products -->
+    <div class="products-wrapper">
+      <div class="products" id="productGrid"></div>
+    </div>
+
+    <!-- Selected item panel -->
+    <div class="selected-panel" id="selectedPanel">
+      <div class="selected-panel-inner">
+        <div class="selected-emoji" id="selEmoji"></div>
+        <div class="selected-info">
+          <div class="selected-name" id="selName"></div>
+          <div class="selected-detail" id="selDetail"></div>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <div class="qty-num" id="qtyNum">1</div>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+        <div class="selected-price-big" id="selPrice"></div>
+      </div>
+
+      <!-- Payment section -->
+      <div class="payment-section visible" id="paymentSection">
+        <div class="section-title" style="margin-top:20px;">भुगतान करें • Choose Payment</div>
+        <div class="payment-methods">
+          <button class="pay-btn upi" onclick="selectPayment('upi', this)">
+            <span class="pay-icon">📱</span>
+            UPI / QR
+          </button>
+          <button class="pay-btn cash" onclick="selectPayment('cash', this)">
+            <span class="pay-icon">💵</span>
+            Cash / Coins
+          </button>
+          <button class="pay-btn card" onclick="selectPayment('card', this)">
+            <span class="pay-icon">💳</span>
+            Card / NFC
+          </button>
+        </div>
+
+        <!-- UPI Panel -->
+        <div class="upi-panel" id="upiPanel">
+          <div class="qr-placeholder">
+            <span class="qr-icon">⬛</span>
+            <span class="qr-text">Scan QR Code</span>
+            <span class="qr-sub">स्कैन करें</span>
+          </div>
+          <div class="upi-amount" id="upiAmount">₹0</div>
+          <div class="upi-logos">
+            <span class="upi-app">PhonePe</span>
+            <span class="upi-app">GPay</span>
+            <span class="upi-app">Paytm</span>
+            <span class="upi-app">BHIM</span>
+          </div>
+        </div>
+
+        <!-- Cash Panel -->
+        <div class="cash-panel" id="cashPanel">
+          <div class="cash-insert">💰</div>
+          <div class="cash-instruction">Insert Cash / Coins</div>
+          <div class="cash-sub">नोट या सिक्के डालें</div>
+          <div class="cash-inserted">Amount Due: <span id="cashAmount">₹0</span></div>
+        </div>
+
+        <!-- Card Panel -->
+        <div class="cash-panel" id="cardPanel">
+          <div class="cash-insert">📡</div>
+          <div class="cash-instruction">Tap / Insert Card</div>
+          <div class="cash-sub">कार्ड टैप करें या डालें • Visa / Mastercard / RuPay</div>
+          <div class="cash-inserted">Amount: <span id="cardAmount">₹0</span></div>
+        </div>
+
+        <button class="confirm-btn" id="confirmBtn" onclick="confirmOrder()">
+          ✅ &nbsp; Confirm & Dispense
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end mainContent -->
+
+  <!-- Success Screen -->
+  <div class="success-screen" id="successScreen">
+    <span class="success-icon">🎉</span>
+    <div class="success-title">Enjoy Your Drink!</div>
+    <div class="success-hindi">आपका पेय नीचे से लें 👇</div>
+    <div class="success-detail" id="successDetail"></div>
+    <div class="dispensing-bar">
+      <div class="dispensing-fill" id="dispensingFill"></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);font-family:'Space Mono',monospace;">Dispensing...</div>
+    <button class="new-order-btn" onclick="resetOrder()">+ New Order</button>
+  </div>
+
+  <div class="footer">
+    Powered by CoolDrink POS v2.4 &nbsp;•&nbsp; All payments secured &nbsp;•&nbsp; FSSAI Lic. 12345678901234
+  </div>
+
+</div>
+
+<script>
+const drinks = [
+  { id: 1, name: "Thums Up", hindi: "थम्स अप", size: "300ml Can", price: 35, emoji: "🥤", category: "cola", hot: true },
+  { id: 2, name: "Coca-Cola", hindi: "कोका कोला", size: "300ml Can", price: 35, emoji: "🫧", category: "cola" },
+  { id: 3, name: "Pepsi", hindi: "पेप्सी", size: "300ml Can", price: 30, emoji: "🫧", category: "cola" },
+  { id: 4, name: "Sprite", hindi: "स्प्राइट", size: "250ml Can", price: 30, emoji: "💚", category: "cola" },
+  { id: 5, name: "Limca", hindi: "लिम्का", size: "300ml Can", price: 30, emoji: "🍋", category: "cola" },
+  { id: 6, name: "Maaza Mango", hindi: "माज़ा", size: "250ml Tetra", price: 25, emoji: "🥭", category: "juice", hot: true },
+  { id: 7, name: "Frooti", hindi: "फ्रूटी", size: "200ml Pack", price: 20, emoji: "🍊", category: "juice" },
+  { id: 8, name: "Real Orange", hindi: "रियल जूस", size: "200ml Pack", price: 30, emoji: "🍊", category: "juice" },
+  { id: 9, name: "Sting", hindi: "स्टिंग", size: "250ml Can", price: 30, emoji: "⚡", category: "energy", hot: true },
+  { id: 10, name: "Red Bull", hindi: "रेड बुल", size: "250ml Can", price: 115, emoji: "🐂", category: "energy" },
+  { id: 11, name: "Monster", hindi: "मॉन्स्टर", size: "355ml Can", price: 150, emoji: "🟢", category: "energy", outOfStock: true },
+  { id: 12, name: "Bisleri Water", hindi: "बिसलेरी", size: "500ml Bottle", price: 20, emoji: "💧", category: "water" },
+];
+
+let selectedDrink = null;
+let qty = 1;
+let selectedPayment = null;
+let currentCategory = 'all';
+
+function renderProducts(category) {
+  const grid = document.getElementById('productGrid');
+  const filtered = category === 'all' ? drinks : drinks.filter(d => d.category === category);
+  grid.innerHTML = filtered.map(d => `
+    <div class="product-card ${d.outOfStock ? 'out-of-stock' : ''} ${selectedDrink && selectedDrink.id === d.id ? 'selected' : ''}"
+         onclick="${d.outOfStock ? '' : `selectDrink(${d.id})`}">
+      ${d.hot ? '<div class="hot-badge">🔥 HOT</div>' : ''}
+      ${d.outOfStock ? '<div class="out-badge">OUT</div>' : ''}
+      <span class="drink-emoji">${d.emoji}</span>
+      <div class="drink-name">${d.name}</div>
+      <div class="drink-size">${d.size}</div>
+      <div class="drink-price">₹${d.price} <span>MRP</span></div>
+    </div>
+  `).join('');
+}
+
+function filterCategory(cat, btn) {
+  currentCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts(cat);
+}
+
+function selectDrink(id) {
+  selectedDrink = drinks.find(d => d.id === id);
+  qty = 1;
+  selectedPayment = null;
+  renderProducts(currentCategory);
+
+  document.getElementById('selEmoji').textContent = selectedDrink.emoji;
+  document.getElementById('selName').textContent = selectedDrink.name + ' • ' + selectedDrink.hindi;
+  document.getElementById('selDetail').textContent = selectedDrink.size;
+  updatePrices();
+
+  document.getElementById('selectedPanel').classList.add('visible');
+  document.getElementById('upiPanel').classList.remove('visible');
+  document.getElementById('cashPanel').classList.remove('visible');
+  document.getElementById('cardPanel').classList.remove('visible');
+  document.getElementById('confirmBtn').classList.remove('visible');
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('selectedPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function changeQty(delta) {
+  qty = Math.max(1, Math.min(5, qty + delta));
+  document.getElementById('qtyNum').textContent = qty;
+  updatePrices();
+}
+
+function updatePrices() {
+  const total = selectedDrink.price * qty;
+  document.getElementById('selPrice').textContent = `₹${total}`;
+  document.getElementById('upiAmount').textContent = `₹${total}`;
+  document.getElementById('cashAmount').textContent = `₹${total}`;
+  document.getElementById('cardAmount').textContent = `₹${total}`;
+}
+
+function selectPayment(method, btn) {
+  selectedPayment = method;
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.getElementById('upiPanel').classList.remove('visible');
+  document.getElementById('cashPanel').classList.remove('visible');
+  document.getElementById('cardPanel').classList.remove('visible');
+
+  if (method === 'upi') document.getElementById('upiPanel').classList.add('visible');
+  if (method === 'cash') document.getElementById('cashPanel').classList.add('visible');
+  if (method === 'card') document.getElementById('cardPanel').classList.add('visible');
+
+  document.getElementById('confirmBtn').classList.add('visible');
+}
+
+function confirmOrder() {
+  if (!selectedDrink || !selectedPayment) return;
+
+  document.getElementById('mainContent').style.display = 'none';
+  const success = document.getElementById('successScreen');
+  success.classList.add('visible');
+
+  const payLabel = { upi: 'UPI', cash: 'Cash', card: 'Card' }[selectedPayment];
+  const total = selectedDrink.price * qty;
+  document.getElementById('successDetail').textContent =
+    `${qty}x ${selectedDrink.name} • ₹${total} paid via ${payLabel}`;
+
+  setTimeout(() => {
+    document.getElementById('dispensingFill').style.width = '100%';
+  }, 100);
+}
+
+function resetOrder() {
+  selectedDrink = null;
+  qty = 1;
+  selectedPayment = null;
+
+  document.getElementById('successScreen').classList.remove('visible');
+  document.getElementById('mainContent').style.display = 'block';
+  document.getElementById('selectedPanel').classList.remove('visible');
+  document.getElementById('dispensingFill').style.width = '0%';
+
+  renderProducts(currentCategory);
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  document.getElementById('clock').textContent = `${h % 12 || 12}:${m} ${ampm}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Init
+renderProducts('all');
+</script>
+</body>
+</html>
